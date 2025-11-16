@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Get Your Gmail Login</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:0;background:#f7fafc}
+  .wrap{max-width:720px;margin:40px auto;padding:24px;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.08)}
+  h1{font-size:20px;margin:0 0 8px}
+  p{margin:6px 0 14px;color:#333}
+  button{background:#1f8ef1;border:none;color:#fff;padding:10px 14px;border-radius:8px;font-size:16px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .cred{background:#f1f5f9;padding:14px;border-radius:8px;margin-top:16px}
+  .small{font-size:13px;color:#555}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .copybtn{background:#10b981;border-radius:8px;padding:8px 10px;border:none;color:#fff;cursor:pointer}
+  .note{margin-top:12px;font-size:13px;color:#6b7280}
+  .danger{color:#b91c1c;font-weight:600}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>আপনি আপনার credential নিন</h1>
+    <p class="small">নিচের বাটনে ক্লিক করলে আপনার জন্য আলাদা Gmail (email + password) দেখানো হবে। একই ডিভাইস/ব্রাউজারে যদি আবার খোঁজা হয়, পূর্বেরটাই দেখাবে।</p>
+
+    <button id="getBtn">Get my Gmail login</button>
+
+    <div id="out" class="cred" style="display:none">
+      <div id="info"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="copyBtn" class="copybtn">Copy credentials</button>
+        <button id="openBtn">Open Gmail</button>
+      </div>
+      <div class="note" id="timeNote"></div>
+    </div>
+
+    <div id="emptyMsg" class="cred" style="display:none">
+      <b>দুঃখিত — আর কোনো credential বাকি নেই।</b>
+      <p class="small">আপনি চাইলে নতুন তালিকা যুক্ত করুন অথবা কয়টি ব্যাকআপ আছে দেখুন।</p>
+    </div>
+
+    <p class="note">নোট: এই পেজে credential গুলো কেবল client-side (এই পেজের ব্রাউজারে) ব্যবহারের জন্য দেওয়া হবে। যদি কেউ অন্য ডিভাইস ব্যবহার করে আবার খোলে, সে অন্য credential পেতে পারে — এটা ব্লক করার জন্য সার্ভার-পাওয়ারড সিস্টেম লাগে।</p>
+  </div>
+
+<script>
+/* ==== আপনার দেওয়া credentials (পরিবর্তন করবেন না) ==== */
+const credentials = [
+  {name:"Herbert", email:"irizapeki862@gmail.com", password:"dnytGqEFU3ITexJ"},
+  {name:"Damon", email:"ozoyesasupi027@gmail.com", password:"CkZMDDf9S8tdVlU"},
+  {name:"Josiah", email:"ubibehuneti02@gmail.com", password:"zdFVqktZAIVT"},
+  {name:"Marion", email:"edufesojo99@gmail.com", password:"aIwDbe2gKjXiHWU"},
+  {name:"Fermin", email:"rufolihege920@gmail.com", password:"2GHnjTYoR3lV"},
+  {name:"Mario", email:"aforajobofa04@gmail.com", password:"KHHIcDsSXAh13"},
+  {name:"Jacqueline", email:"hunafog682@gmail.com", password:"bKGbtBWkQqHQe"},
+  {name:"Waneta", email:"pexawuqiduz11@gmail.com", password:"MURncQJrilP43d8"},
+  {name:"Forest", email:"bubekozip482@gmail.com", password:"46du4u1uNBNk"},
+  {name:"Olimpia", email:"xuxeyojey764@gmail.com", password:"7nLTFy7512BdZ"},
+  {name:"Bee", email:"iwegaqeti572@gmail.com", password:"e2h4ZjfOeB1zd3"}
+];
+/* ======================================================= */
+
+const getBtn = document.getElementById('getBtn');
+const out = document.getElementById('out');
+const info = document.getElementById('info');
+const copyBtn = document.getElementById('copyBtn');
+const openBtn = document.getElementById('openBtn');
+const emptyMsg = document.getElementById('emptyMsg');
+const timeNote = document.getElementById('timeNote');
+
+function assignedIndexForThisClient(){
+  // যদি আগে থেকেই assignedIndex থাকে ফিরিয়ে দাও
+  const idx = localStorage.getItem('assignedIndex');
+  if(idx !== null){
+    const i = parseInt(idx,10);
+    if(!isNaN(i) && credentials[i]) return i;
+  }
+  return null;
+}
+
+function findAndAssign(){
+  // প্রথম unused ইনডেক্স পাবার চেষ্টা করো (localStorage used flags চেক করে)
+  for(let i=0;i<credentials.length;i++){
+    if(!localStorage.getItem('used_'+i)){
+      // assigned সেই i
+      localStorage.setItem('assignedIndex', String(i));
+      localStorage.setItem('used_'+i, 'true');
+      localStorage.setItem('assignedAt_'+i, new Date().toISOString());
+      return i;
+    }
+  }
+  return null;
+}
+
+function showCredential(i){
+  const cred = credentials[i];
+  info.innerHTML = `<div><b>${cred.name}</b></div>
+    <div style="margin-top:8px"><b>Email:</b> ${cred.email}</div>
+    <div><b>Password:</b> ${cred.password}</div>`;
+  out.style.display='block';
+  emptyMsg.style.display='none';
+  const assignedAt = localStorage.getItem('assignedAt_'+i) || new Date().toISOString();
+  timeNote.textContent = "Assigned at: " + new Date(assignedAt).toLocaleString();
+  getBtn.disabled = true;
+}
+
+getBtn.addEventListener('click', function(){
+  // যদি আগে assign করা থাকে, দেখাও
+  let idx = assignedIndexForThisClient();
+  if(idx !== null){
+    showCredential(idx);
+    return;
+  }
+  // না হলে নতুন assign করো
+  const newIdx = findAndAssign();
+  if(newIdx === null){
+    // আর কিছু বাকি নেই
+    out.style.display='none';
+    emptyMsg.style.display='block';
+    getBtn.disabled = true;
+    return;
+  }
+  showCredential(newIdx);
+});
+
+// copy to clipboard
+copyBtn.addEventListener('click', async function(){
+  const idx = assignedIndexForThisClient();
+  if(idx===null) return;
+  const cred = credentials[idx];
+  const text = `Email: ${cred.email}\nPassword: ${cred.password}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    copyBtn.textContent = "Copied!";
+    setTimeout(()=>copyBtn.textContent="Copy credentials",1500);
+  } catch(e){
+    alert("Copy failed. আপনার ডিভাইসে কপি সাপোর্ট নেই।");
+  }
+});
+
+// open gmail
+openBtn.addEventListener('click', function(){
+  const idx = assignedIndexForThisClient();
+  if(idx===null) return;
+  const cred = credentials[idx];
+  // Gmail login পেইজে নিয়ে যাবে (user will still need to paste credentials)
+  window.open('https://accounts.google.com/signin/v2/identifier?continue=https%3A%2F%2Fmail.google.com', '_blank');
+});
+
+// On load: if already assigned, show automatically
+window.addEventListener('DOMContentLoaded', function(){
+  const idx = assignedIndexForThisClient();
+  if(idx !== null){
+    showCredential(idx);
+  }
+});
+</script>
+</body>
+</html>
